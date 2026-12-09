@@ -5,5 +5,7 @@ if [[ -z "${JAVA_HOME:-}" && -x /workspace/toolchains/jdk-21/bin/javac ]]; then 
 if [[ -n "${JAVA_HOME:-}" ]]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
 mkdir -p "$root/build/classes"
 javac --release 21 -d "$root/build/classes" "$root"/src/metroflow/*.java
-cp "$root/web/viewer.html" "$root/build/classes/metroflow/viewer.html"
+cp "$root"/web/*.html "$root/build/classes/metroflow/"
+mkdir -p "$root/build/classes/metroflow/examples"
+cp "$root"/examples/*.metro "$root/build/classes/metroflow/examples/"
 exec java -ea -cp "$root/build/classes" metroflow.Main "$@"

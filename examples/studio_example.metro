@@ -1,0 +1,63 @@
+# Edit this program, then press Run simulation (Ctrl+Enter).
+# Random mode replaces the demand declarations for that run only.
+network "Central City / Morning interchange" {
+  station Central capacity 70 berths 1
+    boarding_rate 40 per_minute alighting_rate 60 per_minute
+    min_dwell 10 seconds max_dwell 130 seconds aging 2 minutes
+  station Museum capacity 80 berths 1
+    boarding_rate 40 per_minute alighting_rate 60 per_minute
+  station Riverside capacity 100 berths 2
+    boarding_rate 45 per_minute alighting_rate 60 per_minute
+    transfer_time 60 seconds exit_time 20 seconds aging 2 minutes
+  station University capacity 100 berths 2
+    boarding_rate 40 per_minute alighting_rate 60 per_minute
+  station Hospital capacity 80 berths 1
+    boarding_rate 30 per_minute alighting_rate 45 per_minute
+
+  # Return routes make departures possible at every station.
+  route Blue: Central -> Museum -> Riverside -> University travel 2 minutes
+  route BlueReturn: University -> Riverside -> Museum -> Central travel 2 minutes
+  route Green: Riverside -> Hospital travel 3 minutes
+  route GreenReturn: Hospital -> Riverside travel 3 minutes
+  depot Yard
+
+  vehicle blue_a on Blue capacity 60 accessible
+  vehicle blue_b on Blue capacity 60 accessible
+  vehicle blue_c on Blue capacity 60 accessible
+  vehicle return_a on BlueReturn capacity 60 accessible
+  vehicle return_b on BlueReturn capacity 60 accessible
+  vehicle green_a on Green capacity 40 accessible
+  vehicle green_b on Green capacity 40 accessible
+  vehicle hospital_a on GreenReturn capacity 40 accessible
+  vehicle hospital_b on GreenReturn capacity 40 accessible
+  spare extra at Yard capacity 50 accessible
+
+  trip regular on Blue using blue_a at 07:01 priority 10
+  trip express on Blue using blue_b at 07:01 priority 20
+  trip later on Blue using blue_c at 07:07
+  trip inbound on BlueReturn using return_a at 07:02
+  trip inbound_later on BlueReturn using return_b at 07:08
+  trip hospital on Green using green_a at 07:03
+  trip hospital_later on Green using green_b at 07:10
+  trip from_hospital on GreenReturn using hospital_a at 07:02
+  trip hospital_return on GreenReturn using hospital_b at 07:09
+
+  # Used when Random passengers is switched OFF.
+  demand commuters from Central to University
+    group_size 80 between 07:00 and 07:04
+  demand visitors from University to Central
+    group_size 35 between 07:00 and 07:04
+  demand assisted from Museum to University
+    group_size 10 at 07:02 accessible priority 3
+  demand patients from Hospital to Riverside
+    group_size 25 between 07:00 and 07:03
+  demand staff from Riverside to Hospital
+    group_size 20 between 07:00 and 07:03
+}
+policy queue_relief priority 80 {
+  when outside Central > 20
+  then dispatch extra to Blue
+  and notify "Additional Blue service for Central"
+}
+run scenario "Morning experiment" from 07:00 to 07:25
+report stations, dwell, wait_time, crowding, unserved

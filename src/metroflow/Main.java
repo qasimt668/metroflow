@@ -7,7 +7,7 @@ import java.util.*;
 public final class Main {
   static final String USAGE =
       "Usage: metroflow <check|run> FILE [--csv FILE] [--stations-csv FILE] [--timeline-csv FILE]"
-          + " [--html FILE [--compare FILE]]";
+          + " [--html FILE [--compare FILE]]; or: metroflow gui [--port NUMBER] [--open]";
 
   static Program parse(String source) {
     var p = Oop.expand(new Parser(source).parse());
@@ -18,7 +18,22 @@ public final class Main {
   public static void main(String[] args) {
     try {
       if (args.length == 0 || (args.length == 1 && args[0].equals("--help"))) {
-        System.out.println("MetroFlow 0.4\n" + USAGE);
+        System.out.println("MetroFlow 0.5\n" + USAGE);
+        return;
+      }
+      if (args[0].equals("gui")) {
+        int port = 3000;
+        boolean open = false;
+        var seen = new HashSet<String>();
+        for (int i = 1; i < args.length; i++) {
+          if (!seen.add(args[i])) throw new IllegalArgumentException("Duplicate GUI option");
+          if (args[i].equals("--open")) open = true;
+          else if (args[i].equals("--port") && i + 1 < args.length)
+            port = Integer.parseInt(args[++i]);
+          else throw new IllegalArgumentException(USAGE);
+        }
+        if (port < 0 || port > 65535) throw new IllegalArgumentException("Port must be 0..65535");
+        StudioServer.launch(port, open);
         return;
       }
       if (args.length < 2

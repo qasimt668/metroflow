@@ -1,5 +1,8 @@
 # Watching a MetroFlow simulation
 
+For editable code beside the simulation and random station demand, use
+[MetroFlow Studio](studio.md). This guide covers standalone recorded replays.
+
 ## Included demonstration
 
 Run `make viewer`, then open `build/demo.html` in a modern browser. The generated

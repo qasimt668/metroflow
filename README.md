@@ -1,11 +1,37 @@
-# MetroFlow 0.4
+# MetroFlow 0.5
 
-**Windows users:** start with [RUN_LOCALLY.md](RUN_LOCALLY.md). To watch the included sample without installing tools, download the repository ZIP, extract it, and open `demo.html` in Edge or Chrome.
+**Windows:** extract the GitHub ZIP and double-click `start-gui.bat` (JDK 21+).
+See [RUN_LOCALLY.md](RUN_LOCALLY.md). For a read-only sample without installing
+tools, open `demo.html` in Edge or Chrome.
 
 MetroFlow is a language for describing transit networks and experimenting with
-operating policies in an offline simulation. Version 0.4 adds a **visual replay
-viewer**. Object-oriented `.metro` programs and ordinary transit declarations
-continue to use the same engine.
+operating policies in an offline simulation. Version 0.5 adds **Studio**, a local
+editable GUI with seeded random demand, alongside the standalone replay viewer.
+Object-oriented `.metro` programs and ordinary transit declarations continue to use
+the same engine.
+
+## Editable GUI (Windows friendly)
+
+Download the repository ZIP, **Extract All**, and double-click **`start-gui.bat`**.
+You need **JDK 21+**; Python is not needed to use the GUI. The launcher opens a
+local browser interface with editable code beside the simulation.
+
+On macOS/Linux, use `./metroflow gui --open` (or `make gui`). Keep the server's
+terminal open while using Studio. See [the Studio guide](docs/studio.md) for setup,
+ports and the equivalent Windows command.
+
+Studio includes Run/Ctrl+Enter, inline source errors, a station-by-station random
+passenger plan, reproducible seeds, arrival windows, generated editable code,
+playback, station/vehicle details, draft recovery and code/replay/CSV downloads.
+Random mode replaces demand for that run; switch it off to use declared groups.
+The default sample has return routes so every station can generate departures.
+
+Priorities are **optional**: FIFO is a sensible default; use passenger, bus and
+policy priorities for explicit resource conflicts. Aging helps long-waiting queues
+compete, and accessibility always remains a constraint. The GUI explains these
+rules in **Why priority?**.
+
+![MetroFlow Studio with editable code beside the simulation](docs/screenshots/studio.png)
 
 ## Run
 
@@ -136,6 +162,10 @@ Existing examples remain available:
 · [Deployment limitations](docs/deployment.md)
 
 ## Implementation
+
+The local GUI server is `StudioServer.java`; seeded demand is `RandomDemand.java`
+and exact generated `.metro` export is `ProgramText.java`. The GUI is
+`web/studio.html` and needs no frontend dependencies.
 
 Java implements the lexer/parser and AST (`Language.java`), the object evaluator
 (`Oop.java`), transit validation (`Validator.java`), discrete-event simulation

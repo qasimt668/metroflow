@@ -11,7 +11,7 @@ from support import CliCase, JAVA, ROOT, source
 class ViewerTests(CliCase):
     def export(self,text,compare=None):
         with tempfile.TemporaryDirectory() as directory:
-            folder=pathlib.Path(directory);primary=folder/'primary.metro';primary.write_text(text)
+            folder=pathlib.Path(directory);primary=folder/'primary.metro';primary.write_text(text,encoding="utf-8",newline="\n")
             args=[JAVA,'-ea','-cp',str(ROOT/'build/classes'),'metroflow.Main','run',str(primary),'--html',str(folder/'replay.html'),'--csv',str(folder/'metrics.csv')]
             if compare is not None:
                 baseline=folder/'baseline.metro';baseline.write_text(compare);args+=['--compare',str(baseline)]

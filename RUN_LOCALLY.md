@@ -19,6 +19,17 @@ If necessary, set `JAVA_HOME` to your JDK installation and add its `bin` directo
 to PATH. You do not need Maven, Gradle, a database, API keys, or runtime package
 downloads. Node/Playwright are only needed for optional browser automation.
 
+## Windows GUI: easiest way to edit and simulate
+
+After extracting the ZIP, double-click **`start-gui.bat`**. It compiles the project
+and opens MetroFlow Studio in your default browser. Keep its terminal window open.
+Only **JDK 21+** is required for the GUI; Python is needed only for tests.
+
+Studio puts editable code next to the simulation, with random passenger controls,
+repeatable seeds, station details and exports. Press **Run simulation** after edits.
+See [docs/studio.md](docs/studio.md) for the full guide and priority explanation.
+The included `demo.html` remains a read-only, already generated replay.
+
 ## macOS / Linux
 
 Unzip `metroflow-source.zip`, open a terminal, and enter the extracted `metroflow`
@@ -50,10 +61,11 @@ Unzip the source package and open PowerShell in its `metroflow` folder. The Bash
 launcher and Makefile are optional; compile and run Java directly:
 
 ```powershell
-New-Item -ItemType Directory -Force build/classes/metroflow | Out-Null
+New-Item -ItemType Directory -Force build/classes/metroflow/examples | Out-Null
 $metroSources = (Get-ChildItem src/metroflow/*.java).FullName
 javac --release 21 -encoding UTF-8 -d build/classes $metroSources
-Copy-Item web/viewer.html build/classes/metroflow/viewer.html
+Copy-Item web/*.html build/classes/metroflow/
+Copy-Item examples/*.metro build/classes/metroflow/examples/
 java -ea -cp build/classes metroflow.Main check examples/oop.metro
 java -ea -cp build/classes metroflow.Main run examples/oop.metro
 java -ea -cp build/classes metroflow.Main run examples/visual_demo.metro --html build/demo.html --compare examples/visual_baseline.metro
@@ -78,7 +90,7 @@ was performed on Linux, not on a Windows machine.
 | visual_demo.metro (with extra-bus policy) | 128 | 0 |
 | visual_baseline.metro (without policy) | 120 | 8 |
 
-The current suite has 70 tests. The browser test is separate; see `docs/viewer.md`
+The suite includes language/simulation/export tests and local GUI HTTP tests. The browser test is separate; see `docs/viewer.md`
 if you want to install Playwright/Chromium and run it.
 
 ## Write and run your own program
@@ -100,7 +112,9 @@ effect, run MetroFlow again to generate a new HTML file, then reload it.
 
 - `src/metroflow/`: all Java source: CLI, parser/AST, OOP evaluator, validator,
   simulation engine, reports and HTML export.
-- `web/viewer.html`: complete viewer source, with embedded CSS and JavaScript.
+- `web/viewer.html`: standalone viewer source, with embedded CSS and JavaScript.
+- `web/studio.html`: editable GUI, backed by the local Java server.
+- `start-gui.bat`: Windows double-click GUI launcher.
 - `examples/`: sample `.metro` programs, including OOP and comparison scenarios.
 - `tests/`: integration tests and optional Playwright browser checks.
 - `docs/`: language, OOP, station, viewer and deployment references.

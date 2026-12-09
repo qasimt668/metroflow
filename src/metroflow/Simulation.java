@@ -6,6 +6,9 @@ import java.util.*;
 final class Simulation {
   final Program p;
   final boolean recordReplay;
+  final int maxReplayFrames;
+  final long maxReplayCells;
+  long replayCells;
   final Map<String, Route> routes;
   final Map<String, Vehicle> vehicles;
   final Map<String, StopState> stops = new LinkedHashMap<>();
@@ -117,6 +120,12 @@ final class Simulation {
   }
 
   Simulation(Program p, boolean recordReplay) {
+    this(p, recordReplay, Integer.MAX_VALUE, Long.MAX_VALUE);
+  }
+
+  Simulation(Program p, boolean recordReplay, int maxReplayFrames, long maxReplayCells) {
+    this.maxReplayFrames = maxReplayFrames;
+    this.maxReplayCells = maxReplayCells;
     this.p = p;
     this.recordReplay = recordReplay;
     routes = Validator.index(p.routes(), Route::name, Route::at);
@@ -761,7 +770,14 @@ final class Simulation {
       notes.forEach(this::say);
       arm(policies);
       assert invariants() : "simulation accounting/resource invariant failed";
-      if (recordReplay) replayFrames.add(Replay.capture(this));
+      if (recordReplay) {
+        replayCells += stops.size() + services.size();
+        if (replayFrames.size() >= maxReplayFrames || replayCells > maxReplayCells)
+          throw new IllegalArgumentException(
+              "GUI replay is too large. Shorten the scenario or reduce demand/trips; use the CLI"
+                  + " for larger experiments.");
+        replayFrames.add(Replay.capture(this));
+      }
     }
     long total = p.demands().stream().mapToLong(Demand::size).sum(), unfinished = 0;
     var rows = new ArrayList<StationResult>();
