@@ -1,0 +1,67 @@
+# Classes are configuration objects, consumed by the transit simulator after setup.
+interface PassengerCarrier {
+  method availableSeats(): int;
+}
+class CityBus extends Vehicle implements PassengerCarrier {
+  private field reservedSeats: int = 2;
+  constructor(routeName: string, seats: int) {
+    this.route = routeName;
+    this.capacity = seats;
+  }
+  method availableSeats(): int {
+    return this.capacity - this.reservedSeats;
+  }
+}
+class AccessibleBus extends CityBus {
+  constructor(routeName: string, seats: int) {
+    super(routeName, seats);
+    this.accessible = true;
+  }
+  override method availableSeats(): int {
+    return super.availableSeats() + 2;
+  }
+}
+class Interchange extends Station {
+  constructor(people: int, platforms: int) {
+    this.capacity = people;
+    this.berths = platforms;
+    this.boarding_rate = 30;
+    this.alighting_rate = 60;
+    this.min_dwell = 10;
+    this.max_dwell = 130;
+    this.aging = 2;
+  }
+}
+class QueueRelief extends Policy {
+  constructor(stationName: string, spareName: string, routeName: string) {
+    this.priority = 80;
+    this.trigger = "outside";
+    this.target = stationName;
+    this.threshold = 20;
+    this.action = "dispatch";
+    this.resource = spareName;
+    this.route = routeName;
+  }
+}
+network "Object-oriented interchange" {
+  setup {
+    object Hub = new Interchange(50, 1);
+    object bus_a = new AccessibleBus("Blue", 40);
+    object bus_b = new AccessibleBus("Blue", 40);
+    object extra = new AccessibleBus("Blue", 40);
+    extra.spare = true;
+    extra.depot = "Yard";
+    object relief = new QueueRelief("Hub", "extra", "Blue");
+    let carrier: PassengerCarrier = bus_a;
+    assert carrier.availableSeats() == 40;
+  }
+  station Centre alighting_rate 60 per_minute exit_time 30 seconds
+  depot Yard
+  route Blue: Hub -> Centre travel 4 minutes
+  trip local on Blue using bus_a at 07:02 priority 10
+  trip express on Blue using bus_b at 07:02 priority 20
+  demand commuters from Hub to Centre group_size 80 at 07:00
+  demand assisted from Hub to Centre group_size 10 at 07:00 accessible priority 3
+}
+run scenario "objects_and_priorities" from 07:00 to 07:30
+report stations, dwell, crowding, wait_time

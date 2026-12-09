@@ -1,0 +1,26 @@
+network "City interchange" {
+  station Hub capacity 50 berths 1
+    boarding_rate 30 per_minute alighting_rate 60 per_minute
+    min_dwell 10 seconds max_dwell 130 seconds aging 2 minutes
+  station Centre capacity 200 berths 2 alighting_rate 60 per_minute exit_time 30 seconds
+  route Blue: Hub -> Centre travel 4 minutes
+  depot Yard
+  vehicle bus_a on Blue capacity 40 accessible
+  vehicle bus_b on Blue capacity 40 accessible
+  vehicle bus_c on Blue capacity 40 accessible
+  spare extra at Yard capacity 40 accessible
+  trip local on Blue using bus_a at 07:02 priority 10
+  trip express on Blue using bus_b at 07:02 priority 20
+  trip later on Blue using bus_c at 07:08
+  demand commuters from Hub to Centre group_size 80 at 07:00 max_wait 20 minutes
+  demand assisted from Hub to Centre group_size 10 at 07:00 accessible priority 3
+  demand arrivals from Hub to Centre group_size 20 between 07:03 and 07:07
+}
+policy queue_relief priority 80 {
+  when outside Hub > 20 then dispatch extra to Blue
+  and notify "Extra service for the Hub entrance queue"
+}
+policy waiting_alert priority 40 cooldown 3 minutes {
+  when longest_wait Hub > 3 minutes then notify "Some passengers have waited over three minutes"
+}
+run scenario "busy_interchange" from 07:00 to 07:30

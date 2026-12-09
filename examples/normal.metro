@@ -1,0 +1,11 @@
+network "Central City" {
+  stop Central stop Museum stop University
+  route Blue: Central -> Museum -> University travel 5 minutes
+  depot NorthYard
+  vehicle bus_12 on Blue capacity 30 accessible
+  spare bus_99 at NorthYard capacity 30 accessible
+  trip morning on Blue using bus_12 at 07:05
+  demand commuters from Central to University group_size 20 at 07:00
+}
+run scenario "normal_service" from 07:00 to 07:30
+report wait_time, crowding, missed_transfers, vehicle_use, unserved

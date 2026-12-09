@@ -1,0 +1,79 @@
+package metroflow;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+
+public final class Main {
+  static final String USAGE =
+      "Usage: metroflow <check|run> FILE [--csv FILE] [--stations-csv FILE] [--timeline-csv FILE]"
+          + " [--html FILE [--compare FILE]]";
+
+  static Program parse(String source) {
+    var p = Oop.expand(new Parser(source).parse());
+    Validator.validate(p);
+    return p;
+  }
+
+  public static void main(String[] args) {
+    try {
+      if (args.length == 0 || (args.length == 1 && args[0].equals("--help"))) {
+        System.out.println("MetroFlow 0.4\n" + USAGE);
+        return;
+      }
+      if (args.length < 2
+          || !Set.of("check", "run").contains(args[0])
+          || args.length % 2 != 0
+          || (args[0].equals("check") && args.length != 2))
+        throw new IllegalArgumentException(USAGE);
+      var options = new LinkedHashMap<String, Path>();
+      for (int i = 2; i < args.length; i += 2) {
+        if (!Set.of("--csv", "--stations-csv", "--timeline-csv", "--html", "--compare")
+                .contains(args[i])
+            || options.containsKey(args[i])) throw new IllegalArgumentException(USAGE);
+        options.put(args[i], Path.of(args[i + 1]));
+      }
+      if (options.containsKey("--compare") && !options.containsKey("--html"))
+        throw new IllegalArgumentException("--compare requires --html");
+      var paths = new HashSet<Path>();
+      paths.add(Path.of(args[1]).toAbsolutePath().normalize());
+      if (options.containsKey("--compare"))
+        paths.add(options.get("--compare").toAbsolutePath().normalize());
+      for (var e : options.entrySet())
+        if (!e.getKey().equals("--compare")
+            && !paths.add(e.getValue().toAbsolutePath().normalize()))
+          throw new IllegalArgumentException("input and output paths must be distinct");
+      String source = Files.readString(Path.of(args[1]));
+      var program = parse(source);
+      if (args[0].equals("check")) {
+        System.out.println("OK: " + program.name());
+        return;
+      }
+      // Validate all requested programs before any output is written.
+      String compareSource =
+          options.containsKey("--compare") ? Files.readString(options.get("--compare")) : null;
+      Program comparison = compareSource == null ? null : parse(compareSource);
+      var result = new Simulation(program, options.containsKey("--html")).run();
+      var runs = new ArrayList<Map<String, Object>>();
+      if (options.containsKey("--html")) runs.add(Viewer.run(program, result, source));
+      if (comparison != null)
+        runs.add(Viewer.run(comparison, new Simulation(comparison, true).run(), compareSource));
+      result.log().forEach(System.out::println);
+      System.out.print(result.summary());
+      for (var output : options.entrySet()) {
+        if (output.getKey().equals("--compare")) continue;
+        Files.writeString(
+            output.getValue(),
+            switch (output.getKey()) {
+              case "--stations-csv" -> result.stationsCsv();
+              case "--timeline-csv" -> result.timelineCsv();
+              case "--html" -> Viewer.render(runs);
+              default -> result.csv();
+            });
+      }
+    } catch (LanguageError | IllegalArgumentException | IOException e) {
+      System.err.println((args.length > 1 ? args[1] + ":" : "") + e.getMessage());
+      System.exit(1);
+    }
+  }
+}

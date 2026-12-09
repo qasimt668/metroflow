@@ -1,0 +1,14 @@
+network "Spare recovery" {
+  stop Central stop University
+  route Blue: Central -> University travel 10 minutes
+  depot NorthYard
+  vehicle bus_12 on Blue capacity 30
+  spare bus_99 at NorthYard capacity 30
+  trip morning on Blue using bus_12 at 07:05
+  demand commuters from Central to University group_size 20 at 07:00
+}
+event at 07:00 breakdown bus_12
+policy recover priority 70 {
+  when queue Blue > 10 then dispatch bus_99 to Blue
+}
+run scenario "vehicle_breakdown" from 07:00 to 07:30

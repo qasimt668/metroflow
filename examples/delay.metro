@@ -1,0 +1,17 @@
+network "Protected transfer" {
+  stop Central stop Junction stop University
+  route Blue: Central -> Junction travel 5 minutes
+  route Green: Junction -> University travel 5 minutes
+  vehicle bus_12 on Blue capacity 30 accessible
+  vehicle bus_20 on Green capacity 30 accessible
+  trip feeder on Blue using bus_12 at 07:00
+  trip connection on Green using bus_20 at 07:06
+  demand students from Central to University via Junction group_size 20 at 07:00 accessible
+}
+event at 07:01 delay feeder for 5 minutes
+policy protect_transfer priority 80 {
+  when delayed feeder > 2 minutes
+  then hold connection for 5 minutes
+  and notify "Green held for delayed Blue passengers"
+}
+run scenario "route_delay" from 07:00 to 07:30

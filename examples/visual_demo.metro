@@ -1,0 +1,33 @@
+# Synthetic morning peak. Use --compare examples/visual_baseline.metro to compare service.
+network "Central City morning peak" {
+  station Central capacity 50 berths 1 boarding_rate 30 per_minute
+    alighting_rate 60 per_minute min_dwell 10 seconds max_dwell 130 seconds aging 2 minutes
+  station Museum capacity 80 berths 1 boarding_rate 30 per_minute alighting_rate 60 per_minute exit_time 20 seconds
+  station Riverside capacity 100 berths 2 boarding_rate 45 per_minute
+    alighting_rate 60 per_minute exit_time 30 seconds transfer_time 60 seconds
+  station University capacity 160 berths 2 alighting_rate 60 per_minute exit_time 30 seconds
+  station Hospital capacity 100 berths 1 alighting_rate 60 per_minute exit_time 30 seconds
+  route Blue: Central -> Museum -> Riverside -> University travel 2 minutes
+  route Green: Riverside -> Hospital travel 3 minutes
+  depot Yard
+  vehicle blue_a on Blue capacity 40 accessible
+  vehicle blue_b on Blue capacity 40 accessible
+  vehicle blue_c on Blue capacity 40 accessible
+  vehicle green_a on Green capacity 30 accessible
+  spare extra at Yard capacity 40 accessible
+  trip local on Blue using blue_a at 07:02 priority 10
+  trip express on Blue using blue_b at 07:02 priority 20
+  trip later on Blue using blue_c at 07:08
+  trip connection on Green using green_a at 07:09
+  demand commuters from Central to University group_size 80 at 07:00 max_wait 20 minutes
+  demand assisted from Central to University group_size 10 at 07:00 accessible priority 3
+  demand patients from Central to Hospital via Riverside group_size 10 at 07:00 accessible priority 2
+  demand museum_riders from Museum to University group_size 12 at 07:03
+  demand arrivals from Central to Riverside group_size 16 between 07:03 and 07:06
+}
+policy queue_relief priority 80 {
+  when outside Central > 20 then dispatch extra to Blue
+  and notify "Extra Blue bus dispatched for the Central entrance queue"
+}
+run scenario "With queue relief" from 07:00 to 07:18
+report stations, dwell, wait_time, crowding, missed_transfers, unserved
