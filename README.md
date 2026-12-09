@@ -33,6 +33,11 @@ rules in **Why priority?**.
 
 ![MetroFlow Studio with editable code beside the simulation](docs/screenshots/studio.png)
 
+## Language lecture chapter
+
+Download the [editable Word chapter, PDF and runnable examples](docs/lecture/README.md)
+for teaching MetroFlow syntax, policies, simulation rules and OOP.
+
 ## Run
 
 Requires Bash and a **JDK 21+** including `javac`. Python 3 runs the tests.
