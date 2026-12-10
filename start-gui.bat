@@ -33,14 +33,15 @@ if "%~1"=="--check" (
   if errorlevel 1 goto failed
   exit /b 0
 )
-echo Opening MetroFlow Studio. Keep this window open while using it.
-"%METROFLOW_JAVA%" -ea -Xmx768m -cp build\classes metroflow.Main gui --open
+echo Choosing an available local port for MetroFlow Studio.
+echo Keep this window open. Use the browser address printed below.
+"%METROFLOW_JAVA%" -ea -Xmx768m -cp build\classes metroflow.Main gui --port 0 --open
 if errorlevel 1 goto failed
 exit /b 0
 :failed
 echo.
 echo MetroFlow could not start. Read the message above.
-echo If port 3000 is busy, see docs\studio.md for choosing another port.
+echo Copy the exact error above if you need help.
 if "%~1"=="--check" exit /b 1
 pause
 exit /b 1

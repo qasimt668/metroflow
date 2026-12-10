@@ -62,6 +62,31 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(examples['examples'][0]['id'],'studio_example')
         self.assertIn('class AccessibleBus',next(e['source'] for e in examples['examples'] if e['id']=='oop'))
 
+    def test_auto_port_allows_another_studio_without_collisions(self):
+        process=subprocess.Popen([JAVA,'-ea','-cp',str(ROOT/'build/classes'),
+            'metroflow.Main','gui','--port','0'],stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,text=True,encoding='utf-8')
+        lines=queue.Queue()
+        def reader():
+            for line in process.stdout: lines.put(line)
+        thread=threading.Thread(target=reader,daemon=True)
+        thread.start()
+        try:
+            line=lines.get(timeout=10)
+            match=re.search(r'http://127\.0\.0\.1:\d+',line)
+            self.assertIsNotNone(match,line)
+            address=match.group(0)
+            self.assertNotEqual(address,self.url)
+            with urllib.request.urlopen(address+'/api/examples',timeout=10) as response:
+                self.assertEqual(response.status,200)
+                self.assertTrue(json.load(response)['examples'])
+        finally:
+            process.terminate()
+            try: process.wait(timeout=5)
+            except subprocess.TimeoutExpired: process.kill();process.wait(timeout=5)
+            thread.join(timeout=5)
+            process.stdout.close()
+
     def test_each_station_gets_feasible_random_demand(self):
         data=self.run_program()
         self.assertTrue(data['randomized']);self.assertEqual(data['seed'],42)

@@ -9,7 +9,8 @@
 3. In the extracted folder, double-click **`start-gui.bat`**.
 4. Keep its terminal window open. It compiles MetroFlow, starts the local engine,
    and opens the GUI in your default browser. If the browser does not open,
-   copy the address printed in the terminal.
+   copy the address printed in the terminal. The Windows launcher asks the operating
+   system for a free port, so an occupied port 3000 does not prevent startup.
 
 The GUI needs **Java only**, not Python, Node, Maven, a database, or an Internet
 connection. Python is used for tests. The Windows launcher is provided with
@@ -25,11 +26,12 @@ For macOS/Linux:
 ./metroflow gui --port 3000
 ```
 
-If port 3000 is busy, choose another port with `./metroflow gui --port 3010`.
+Use `./metroflow gui --port 0 --open` to choose a free port automatically.
+For a fixed port, use `./metroflow gui --port 3010`.
 On Windows, after the batch file has compiled the project, run this in PowerShell:
 
 ```powershell
-java -ea -Xmx768m -cp build/classes metroflow.Main gui --port 3010 --open
+java -ea -Xmx768m -cp build/classes metroflow.Main gui --port 0 --open
 ```
 
 Studio binds to **127.0.0.1** on your own computer. This is a local development
@@ -184,3 +186,7 @@ reproducible random comparison, keep the seed fixed. See
 [decision support](decision-support.md) for assumptions and selection criteria.
 
 Additional browser checks: `node tests/decisions.browser.cjs`.
+
+Automatic ports can change on each launch. Use the exact URL printed by the
+current server. Browser drafts belong to each URL/port; Save code exports a
+portable copy that can be imported into any subsequent Studio session.
