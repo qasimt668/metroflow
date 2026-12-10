@@ -1,7 +1,7 @@
 # MetroFlow class presentation
 
-A simple 12–15 minute presentation: 15 main slides and 2 optional backup slides.
-The design follows the supplied CyNet sample; uploaded source documents are not included.
+A simple 8–10 minute presentation: 12 slides, with a blue theme and concise explanations.
+The card layout follows the supplied CyNet sample; uploaded source documents are not included.
 
 - [Editable PowerPoint with speaker notes](MetroFlow_Class_Presentation.pptx)
 - [Slide PDF](MetroFlow_Class_Presentation.pdf)
@@ -9,9 +9,8 @@ The design follows the supplied CyNet sample; uploaded source documents are not 
 - [Speaking script and questions: PDF](MetroFlow_Speaking_Guide.pdf)
 - [Runnable classroom example](Classroom_Demo.metro)
 
-Use PowerPoint Presenter View to see the notes privately. Finish the main talk at
-slide 15; slides 16–17 are optional reference material for questions. The slide
-PDF includes both backups but does not include speaker notes. The guide contains
+Use PowerPoint Presenter View to see the notes privately. The talk focuses on purpose, the problem, basic syntax, programming features,
+shared resources and explained decisions. The slide PDF does not include speaker notes. The guide contains
 an optional demonstration sequence and preparation advice.
 
 Core language material follows the MetroFlow 0.5 chapter. The slides explicitly
