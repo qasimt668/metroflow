@@ -1,0 +1,15 @@
+network "Campus" {
+station Central
+station University
+
+route Blue: Central -> University
+  travel 5 minutes
+
+vehicle bus_12 on Blue capacity 30 accessible
+trip morning on Blue using bus_12 at 07:05
+demand students from Central to University
+  group_size 20 at 07:00
+}  # end of network
+
+run scenario "morning" from 07:00 to 07:20
+report wait_time, crowding, unserved

@@ -61,6 +61,10 @@ rules in **Why priority?**.
 
 ![MetroFlow Studio with editable code beside the simulation](docs/screenshots/studio.png)
 
+## Class presentation
+
+[Download the PowerPoint, slide PDF, speaking guide and professor Q&A](docs/presentation/README.md).
+
 ## Language lecture chapter
 
 Download the [editable Word chapter, PDF and runnable examples](docs/lecture/README.md)
