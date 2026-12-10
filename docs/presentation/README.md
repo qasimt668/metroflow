@@ -7,6 +7,7 @@ The card layout follows the supplied CyNet sample; uploaded source documents are
 - [Slide PDF](MetroFlow_Class_Presentation.pdf)
 - [Speaking script and 25 professor questions: Word](MetroFlow_Speaking_Guide.docx)
 - [Speaking script and questions: PDF](MetroFlow_Speaking_Guide.pdf)
+- [Windows simulation ZIP](MetroFlow_Class_Simulations.zip) — download, Extract All, then open the HTML files
 - [Downloadable classroom simulation](Classroom_Demo.html) — open in Edge or Chrome and press Play
 - [Runnable classroom example](Classroom_Demo.metro)
 
