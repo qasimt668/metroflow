@@ -44,6 +44,8 @@ final class Viewer {
         frames(result),
         "events",
         result.events().stream().map(Replay.Event::json).toList(),
+        "decisions",
+        result.decisions(),
         "summary",
         Replay.map(
             "passengers",

@@ -170,3 +170,31 @@ class StudioTests(unittest.TestCase):
         self.assertIn('\\u003c/script',data['html'])
         again=self.run_program(data['generatedSource'],random='false')
         self.assertEqual(data['summary'],again['summary'])
+
+    def test_controller_comparison_and_generated_roundtrip(self):
+        code=(ROOT/'examples/adaptive.metro').read_text()
+        data=self.run_program(code,random='false',control='compare')
+        self.assertTrue(data['controllerEnabled'])
+        self.assertEqual(data['comparison']['baseline']['completed'],80)
+        self.assertEqual(data['summary']['completed'],120)
+        self.assertTrue(any(d['action']=='dispatch' for d in data['decisions']))
+        again=self.run_program(data['generatedSource'],random='false')
+        self.assertEqual(data['summary'],again['summary'])
+        self.assertEqual(data['decisions'],again['decisions'])
+        disabled=self.run_program(code,random='false',control='off')
+        self.assertFalse(disabled['controllerEnabled'])
+        self.assertEqual(disabled['summary']['completed'],80)
+        self.assertNotIn('controller ',disabled['generatedSource'])
+
+    def test_controller_mode_validation_and_default_enable(self):
+        status,_,error=self.request('/api/run',{'source':self.program,'control':'magic'})
+        self.assertEqual(status,422)
+        self.assertIn('control must',error['error'])
+        data=self.run_program(source(),random='false',control='on')
+        self.assertTrue(data['controllerEnabled'])
+        self.assertIn('controller "assistant"',data['generatedSource'])
+
+    def test_comparison_uses_identical_random_demand(self):
+        data=self.run_program(control='compare')
+        self.assertEqual(data['comparison']['baseline']['passengers'],data['summary']['passengers'])
+        self.assertEqual(data['comparison']['controlled']['passengers'],data['summary']['passengers'])

@@ -1,14 +1,42 @@
-# MetroFlow 0.5
+# MetroFlow 0.6
 
 **Windows:** extract the GitHub ZIP and double-click `start-gui.bat` (JDK 21+).
 See [RUN_LOCALLY.md](RUN_LOCALLY.md). For a read-only sample without installing
 tools, open `demo.html` in Edge or Chrome.
 
 MetroFlow is a language for describing transit networks and experimenting with
-operating policies in an offline simulation. Version 0.5 adds **Studio**, a local
-editable GUI with seeded random demand, alongside the standalone replay viewer.
+operating policies in an offline simulation. Version 0.6 adds **explainable decision
+support**: demand forecasts, bounded spare dispatch and connection/door holds,
+plus measured baseline comparisons in Studio and the CLI. Studio includes an
+editable GUI with seeded random demand alongside the standalone replay viewer.
 Object-oriented `.metro` programs and ordinary transit declarations continue to use
 the same engine.
+
+## Decision support for busy stations
+
+Launch Studio, choose **Decision support · busy station**, switch **Random passengers**
+off, select **Compare with baseline**, and click **Run simulation**. Inspect the
+measured results and expand **Decision explanations**. You can save decisions as
+JSON or use the recommended configuration as editable code.
+
+In the bundled scenario, completed journeys increase from **80 to 120**, while
+total queue waiting falls from **100800 to 16800 person-seconds**. The transfer
+example completes **20 instead of 0** journeys using a bounded connection hold.
+These are reproducible scenario results, not universal performance guarantees.
+
+```sh
+./metroflow advise examples/adaptive.metro --json build/analysis.json \
+  --output build/recommended.metro --html build/comparison.html
+```
+
+The planner is deterministic and model-based, with no trained model, external AI
+service or live traffic feed. Forecasts use declared demand and approximate ETAs;
+explicit policies retain ownership of their vehicles/trips. See the
+[decision-support guide](docs/decision-support.md) for syntax, constraints,
+comparison semantics, Windows commands and benchmark instructions.
+
+For a read-only comparison without Java, download and open **[decision-demo.html](decision-demo.html)**
+in Edge or Chrome. Switch between the labelled baseline and controller runs.
 
 ## Editable GUI (Windows friendly)
 

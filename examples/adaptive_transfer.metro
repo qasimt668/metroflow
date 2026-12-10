@@ -1,0 +1,21 @@
+network "Adaptive transfer protection" {
+  station Central
+  station Junction alighting_rate 60 per_minute transfer_time 10 seconds
+  station University
+  route Blue: Central -> Junction travel 5 minutes
+  route Green: Junction -> University travel 5 minutes
+  vehicle feeder_bus on Blue capacity 30 accessible
+  vehicle connection_bus on Green capacity 30 accessible
+  trip feeder on Blue using feeder_bus at 07:00
+  trip connection on Green using connection_bus at 07:06
+  demand students from Central to University via Junction group_size 20 at 07:00 accessible
+}
+event at 07:01 delay feeder for 5 minutes
+controller connections {
+  horizon 10 minutes
+  max_wait 5 minutes
+  max_hold 300 seconds
+  objective connections
+}
+run scenario "protected_connection" from 07:00 to 07:25
+report wait_time, missed_transfers, unserved

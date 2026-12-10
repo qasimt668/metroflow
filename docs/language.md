@@ -92,3 +92,30 @@ include a separate engine run in its scenario selector. The HTML embeds source,
 structured states, events and final outcomes. Comparisons are explicit inputs;
 check that their demand and intervals match before drawing policy conclusions.
 CSV outputs still describe the primary run. See [the viewer guide](viewer.md).
+
+## Optional adaptive controller (0.6)
+
+After events and policies, before `run`, a program may declare one controller:
+
+```text
+controller operations {
+  horizon 10 minutes
+  max_wait 5 minutes
+  max_hold 60 seconds
+  cooldown 2 minutes
+  reserve 1
+  objective balanced
+}
+```
+
+Options may appear in any order, once each, with optional semicolons. Omitted
+options use the values above except reserve defaults to **0**. Horizon, max_wait,
+and cooldown must be 1..60 minutes; max_hold is 0..300 seconds; reserve is a
+nonnegative count of unassigned eligible spares. Objective is `balanced`, `waiting`,
+or `connections`. Names/options are contextual words, consistent with the existing
+parser. The controller name is not an OOP variable or class.
+
+The controller forecasts declared demand, schedules compatible spare service,
+and considers bounded connection/open-door holds. It does not change priorities,
+invent vehicles, raise capacities, or automatically reroute passengers. See
+[decision support](decision-support.md) for exact scheduling and estimation rules.

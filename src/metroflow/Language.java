@@ -180,6 +180,13 @@ record Policy(
     int order,
     int cooldown) {}
 
+record Control(Token at, String name, int horizon, int maxWait, int maxHold,
+    int cooldown, int reserve, String objective) {
+  static Control defaults() {
+    return new Control(new Token("controller", 1, 1, false), "assistant", 10, 5, 60, 2, 0, "balanced");
+  }
+}
+
 record Program(
     String name,
     List<Station> stations,
@@ -193,7 +200,13 @@ record Program(
     String scenario,
     int start,
     int end,
-    Oop.Module objects) {}
+    Oop.Module objects,
+    Control control) {
+  Program withControl(Control value) {
+    return new Program(name, stations, depots, routes, vehicles, trips, demands, events,
+        policies, scenario, start, end, objects, value);
+  }
+}
 
 final class Parser {
   final Syntax x;
@@ -396,6 +409,31 @@ final class Parser {
             new Policy(t, n, priority, trigger, List.copyOf(actions), policies.size(), cooldown));
       }
     }
+    Control control = null;
+    if (x.take("controller")) {
+      Token at = x.tokens.get(x.pos - 1);
+      String name = x.name();
+      x.need("{");
+      int horizon = 10, maxWait = 5, maxHold = 60, cooldown = 2, reserve = 0;
+      String objective = "balanced";
+      var seen = new HashSet<String>();
+      while (!x.take("}")) {
+        Token key = x.peek();
+        String option = x.name();
+        if (!seen.add(option)) throw new LanguageError(key, "duplicate controller option");
+        switch (option) {
+          case "horizon" -> { horizon = x.integer(); x.need("minutes"); }
+          case "max_wait" -> { maxWait = x.integer(); x.need("minutes"); }
+          case "max_hold" -> { maxHold = x.integer(); x.need("seconds"); }
+          case "cooldown" -> { cooldown = x.integer(); x.need("minutes"); }
+          case "reserve" -> reserve = x.integer();
+          case "objective" -> objective = x.name();
+          default -> throw new LanguageError(key, "unknown controller option '" + option + "'");
+        }
+        x.take(";");
+      }
+      control = new Control(at, name, horizon, maxWait, maxHold, cooldown, reserve, objective);
+    }
     x.need("run");
     x.need("scenario");
     String scenario = x.name();
@@ -434,7 +472,7 @@ final class Parser {
         scenario,
         start,
         end,
-        new Oop.Module(definitions, setup));
+        new Oop.Module(definitions, setup), control);
   }
 
   static Trigger trigger(Syntax x) {

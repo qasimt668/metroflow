@@ -972,6 +972,6 @@ final class Oop {
         p.scenario(),
         p.start(),
         p.end(),
-        p.objects());
+        p.objects(), p.control());
   }
 }

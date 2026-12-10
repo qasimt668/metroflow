@@ -30,6 +30,16 @@ final class Validator {
     index(p.demands(), Demand::name, Demand::at);
     index(p.policies(), Policy::name, Policy::at);
     Token root = new Token("", 1, 1, false);
+    if (p.control() != null) {
+      var c = p.control();
+      require(c.horizon() >= 1 && c.horizon() <= 60, c.at(), "controller horizon must be 1..60 minutes");
+      require(c.maxWait() >= 1 && c.maxWait() <= 60, c.at(), "controller max_wait must be 1..60 minutes");
+      require(c.maxHold() >= 0 && c.maxHold() <= 300, c.at(), "controller max_hold must be 0..300 seconds");
+      require(c.cooldown() >= 1 && c.cooldown() <= 60, c.at(), "controller cooldown must be 1..60 minutes");
+      require(c.reserve() >= 0, c.at(), "controller reserve must be nonnegative");
+      require(Set.of("balanced", "waiting", "connections").contains(c.objective()),
+          c.at(), "controller objective must be balanced, waiting or connections");
+    }
     require(p.end() > p.start(), root, "scenario end must be after start (same day)");
     require(!routes.isEmpty(), root, "network needs at least one route");
     for (var s : p.stations()) {

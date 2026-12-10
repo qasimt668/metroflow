@@ -1,0 +1,25 @@
+# Switch Random passengers OFF to reproduce the comparison in docs/decision-support.md.
+network "Busy station / adaptive relief" {
+  station Central capacity 70 berths 1
+    boarding_rate 60 per_minute min_dwell 10 seconds max_dwell 120 seconds aging 2 minutes
+  station University
+  route Blue: Central -> University travel 5 minutes
+  depot Yard
+  vehicle regular_a on Blue capacity 40 accessible
+  vehicle regular_b on Blue capacity 40 accessible
+  spare relief_a at Yard capacity 40 accessible
+  spare relief_b at Yard capacity 40 accessible
+  trip first on Blue using regular_a at 07:05
+  trip second on Blue using regular_b at 07:12
+  demand commuters from Central to University group_size 120 at 07:00
+}
+controller operations {
+  horizon 10 minutes
+  max_wait 3 minutes
+  max_hold 30 seconds
+  cooldown 2 minutes
+  reserve 0
+  objective balanced
+}
+run scenario "busy_station" from 07:00 to 07:25
+report wait_time, crowding, stations, dwell, unserved

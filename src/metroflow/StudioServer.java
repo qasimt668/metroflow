@@ -20,6 +20,8 @@ final class StudioServer {
     examples.put("visual_demo", "Morning peak · one-way routes");
     examples.put("oop", "Object-oriented templates");
     examples.put("delay", "Delayed feeder and transfer");
+    examples.put("adaptive", "Decision support · busy station");
+    examples.put("adaptive_transfer", "Decision support · protect a connection");
     EXAMPLES = Collections.unmodifiableMap(examples);
   }
 
@@ -112,7 +114,7 @@ final class StudioServer {
       String[] bits = pair.split("=", 2);
       String k = URLDecoder.decode(bits[0], StandardCharsets.UTF_8),
           v = bits.length == 1 ? "" : URLDecoder.decode(bits[1], StandardCharsets.UTF_8);
-      if (!Set.of("source", "random", "minimum", "maximum", "spread", "seed").contains(k)
+      if (!Set.of("source", "random", "minimum", "maximum", "spread", "seed", "control").contains(k)
           || values.putIfAbsent(k, v) != null)
         throw new IllegalArgumentException("Unknown or repeated request field");
     }
@@ -186,6 +188,13 @@ final class StudioServer {
         p = draw.program();
         plan = draw.plan();
       } else plan = RandomDemand.declared(p);
+      String mode = fields.getOrDefault("control", "source");
+      if (!Set.of("source", "on", "off", "compare").contains(mode))
+        throw new IllegalArgumentException("control must be source, on, off or compare");
+      if (mode.equals("off")) p = p.withControl(null);
+      else if ((mode.equals("on") || mode.equals("compare")) && p.control() == null)
+        p = p.withControl(Control.defaults());
+      Validator.validate(p);
       long batches =
           p.demands().stream()
               .mapToLong(d -> Math.min(d.size(), (d.until() - d.time()) / 60L + 1))
@@ -201,9 +210,10 @@ final class StudioServer {
                       + ". Replaced all declared passenger demand.\n"
                   : "")
               + ProgramText.write(p);
-      String actualSource = randomized ? expanded : source;
+      String actualSource = randomized || !mode.equals("source") ? expanded : source;
       var result = new Simulation(p, true, 1500, 100_000).run();
       var replay = Viewer.run(p, result, actualSource);
+      var comparison = mode.equals("compare") ? DecisionSupport.compare(p, result).json() : null;
       json(
           x,
           200,
@@ -222,6 +232,14 @@ final class StudioServer {
               plan,
               "generatedSource",
               expanded,
+              "controllerEnabled",
+              p.control() != null,
+              "decisions",
+              result.decisions(),
+              "decisionMetrics",
+              DecisionSupport.metrics(result),
+              "comparison",
+              comparison,
               "csv",
               result.csv(),
               "stationsCsv",

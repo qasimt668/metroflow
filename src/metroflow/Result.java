@@ -63,13 +63,17 @@ record Result(
     List<StationResult> stations,
     List<String> timeline,
     List<Replay.Frame> frames,
-    List<Replay.Event> events) {
+    List<Replay.Event> events,
+    List<Map<String, Object>> decisions,
+    long processedEvents,
+    int controllerDispatches,
+    long controllerHoldSeconds) {
   static String quote(String v) {
     return "\"" + v.replace("\"", "\"\"") + "\"";
   }
 
   String csv() {
-    return "scenario,passengers,completed,unserved,boardings,average_wait_minutes,denied_boardings,missed_transfers,peak_load,peak_load_ratio,vehicles_used,fleet_size,abandoned,unfinished_wait_person_seconds,planned_dwell_seconds,berth_wait_seconds\n"
+    return "scenario,passengers,completed,unserved,boardings,average_wait_minutes,denied_boardings,missed_transfers,peak_load,peak_load_ratio,vehicles_used,fleet_size,abandoned,unfinished_wait_person_seconds,planned_dwell_seconds,berth_wait_seconds,controller_dispatches,controller_hold_seconds,event_timestamps\n"
         + quote(scenario)
         + ","
         + passengers
@@ -102,6 +106,7 @@ record Result(
         + dwellSeconds
         + ","
         + berthWaitSeconds
+        + "," + controllerDispatches + "," + controllerHoldSeconds + "," + processedEvents
         + "\n";
   }
 
@@ -127,7 +132,8 @@ record Result(
                     + "Denied boardings: %d | Missed transfers: %d\n"
                     + "Peak load: %d | Peak load ratio: %.2f | Vehicles used: %d/%d\n"
                     + "Abandoned: %d | Unfinished wait: %d person-seconds\n"
-                    + "Planned dwell: %d seconds | Berth wait: %d seconds\n",
+                    + "Planned dwell: %d seconds | Berth wait: %d seconds\n"
+                    + "Controller dispatches: %d | Hold: %d seconds | Event timestamps: %d\n",
                 scenario,
                 passengers,
                 completed,
@@ -143,7 +149,7 @@ record Result(
                 abandoned,
                 unfinishedWait,
                 dwellSeconds,
-                berthWaitSeconds));
+                berthWaitSeconds, controllerDispatches, controllerHoldSeconds, processedEvents));
     for (var s : stations)
       out.append("STATION ")
           .append(s.name())

@@ -124,3 +124,19 @@ effect, run MetroFlow again to generate a new HTML file, then reload it.
 
 Compiled classes, JDK binaries, Python, Playwright and Git metadata are not
 included. Nothing requires the cloud workspace to run locally.
+
+## Try the decision-support examples
+
+In Studio choose **Decision support · busy station** or **Decision support · protect
+a connection**. Switch Random passengers off, select **Compare with baseline**,
+and run. Expand Decision explanations to inspect each action. Choose Use
+recommended code to edit the measured recommendation; run again to apply it.
+
+For a command-line comparison in PowerShell, after the launcher has built the project:
+
+```powershell
+java -ea -cp build/classes metroflow.Main advise examples/adaptive.metro --json build/analysis.json --output build/recommended.metro --html build/comparison.html
+```
+
+Open `build/comparison.html` in your browser. See
+[the decision-support guide](docs/decision-support.md) for all settings and limits.

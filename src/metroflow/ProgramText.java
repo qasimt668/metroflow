@@ -122,6 +122,16 @@ final class ProgramText {
       }
       out.append("\n}\n");
     }
+    if (p.control() != null) {
+      var c = p.control();
+      out.append("controller ").append(q(c.name())).append(" {\n")
+          .append("  horizon ").append(c.horizon()).append(" minutes\n")
+          .append("  max_wait ").append(c.maxWait()).append(" minutes\n")
+          .append("  max_hold ").append(c.maxHold()).append(" seconds\n")
+          .append("  cooldown ").append(c.cooldown()).append(" minutes\n")
+          .append("  reserve ").append(c.reserve()).append('\n')
+          .append("  objective ").append(c.objective()).append("\n}\n");
+    }
     return out.append("run scenario ")
         .append(q(p.scenario()))
         .append(" from ")

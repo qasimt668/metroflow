@@ -7,7 +7,9 @@ import java.util.*;
 public final class Main {
   static final String USAGE =
       "Usage: metroflow <check|run> FILE [--csv FILE] [--stations-csv FILE] [--timeline-csv FILE]"
-          + " [--html FILE [--compare FILE]]; or: metroflow gui [--port NUMBER] [--open]";
+          + " [--decisions-json FILE] [--html FILE [--compare FILE]];"
+          + " or: metroflow advise FILE [--json FILE] [--output FILE] [--html FILE];"
+          + " or: metroflow gui [--port NUMBER] [--open]";
 
   static Program parse(String source) {
     var p = Oop.expand(new Parser(source).parse());
@@ -18,7 +20,7 @@ public final class Main {
   public static void main(String[] args) {
     try {
       if (args.length == 0 || (args.length == 1 && args[0].equals("--help"))) {
-        System.out.println("MetroFlow 0.5\n" + USAGE);
+        System.out.println("MetroFlow 0.6\n" + USAGE);
         return;
       }
       if (args[0].equals("gui")) {
@@ -37,13 +39,14 @@ public final class Main {
         return;
       }
       if (args.length < 2
-          || !Set.of("check", "run").contains(args[0])
+          || !Set.of("check", "run", "advise").contains(args[0])
           || args.length % 2 != 0
           || (args[0].equals("check") && args.length != 2))
         throw new IllegalArgumentException(USAGE);
       var options = new LinkedHashMap<String, Path>();
       for (int i = 2; i < args.length; i += 2) {
-        if (!Set.of("--csv", "--stations-csv", "--timeline-csv", "--html", "--compare")
+        if (!(args[0].equals("advise") ? Set.of("--json", "--output", "--html")
+                : Set.of("--csv", "--stations-csv", "--timeline-csv", "--html", "--compare", "--decisions-json"))
                 .contains(args[i])
             || options.containsKey(args[i])) throw new IllegalArgumentException(USAGE);
         options.put(args[i], Path.of(args[i + 1]));
@@ -62,6 +65,28 @@ public final class Main {
       var program = parse(source);
       if (args[0].equals("check")) {
         System.out.println("OK: " + program.name());
+        return;
+      }
+      if (args[0].equals("advise")) {
+        if (program.control() == null) program = program.withControl(Control.defaults());
+        Validator.validate(program);
+        var controlled = new Simulation(program, options.containsKey("--html")).run();
+        var evaluation = DecisionSupport.compare(program, controlled);
+        System.out.print(evaluation.summary());
+        controlled.log().stream().filter(line -> line.contains("CONTROLLER ")).forEach(System.out::println);
+        for (var output : options.entrySet()) Files.writeString(output.getValue(), switch (output.getKey()) {
+          case "--json" -> Viewer.json(evaluation.json()) + "\n";
+          case "--output" -> ProgramText.write(evaluation.recommendedProgram());
+          case "--html" -> {
+            var baseReplay = new LinkedHashMap<>(Viewer.run(evaluation.baselineProgram(),
+                new Simulation(evaluation.baselineProgram(), true).run(), ProgramText.write(evaluation.baselineProgram())));
+            var controlReplay = new LinkedHashMap<>(Viewer.run(program, controlled, ProgramText.write(program)));
+            baseReplay.put("scenario", program.scenario() + " / baseline");
+            controlReplay.put("scenario", program.scenario() + " / controller");
+            yield Viewer.render(List.of(baseReplay, controlReplay));
+          }
+          default -> throw new IllegalArgumentException(USAGE);
+        });
         return;
       }
       // Validate all requested programs before any output is written.
@@ -83,6 +108,8 @@ public final class Main {
               case "--stations-csv" -> result.stationsCsv();
               case "--timeline-csv" -> result.timelineCsv();
               case "--html" -> Viewer.render(runs);
+              case "--decisions-json" -> Viewer.json(Replay.map("metrics", DecisionSupport.metrics(result),
+                  "decisions", result.decisions())) + "\n";
               default -> result.csv();
             });
       }

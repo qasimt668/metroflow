@@ -163,3 +163,24 @@ Set `METROFLOW_STUDIO_URL` for another local port, and `CHROMIUM_PATH` for a cus
 browser executable. Browser checks cover editing/running, parser recovery,
 random/repeatable demand, generated-code editing, playback, downloads, priority
 help, browser-draft recovery and mobile width. Screenshots are saved under `build/`.
+
+## Decision support (0.6)
+
+The Decision support card offers Use program settings, Enable controller,
+Compare with baseline, and Disable controller. Enable adds the default controller
+only when the source does not declare one. Disable removes it for that run;
+the editor remains unchanged. Compare enables it and runs the same demand and
+explicit policies again with automation disabled. It reports both outcomes and
+a measured recommendation; it does not silently switch the displayed simulation.
+
+The explanations list shows the last 100 decisions; Save decisions JSON exports
+all decisions, metrics and any comparison. Use recommended code copies the
+recommended expanded program into the editor, disables random replacement and
+returns to Use program settings. Run again to apply it. The generated program
+always preserves the controller settings actually used.
+
+The bundled adaptive examples work best with Random passengers off. For a
+reproducible random comparison, keep the seed fixed. See
+[decision support](decision-support.md) for assumptions and selection criteria.
+
+Additional browser checks: `node tests/decisions.browser.cjs`.

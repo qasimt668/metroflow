@@ -6,6 +6,8 @@ import java.util.*;
 final class Simulation {
   final Program p;
   final boolean recordReplay;
+  final boolean recordTrace;
+  final AdaptiveController controller;
   final int maxReplayFrames;
   final long maxReplayCells;
   long replayCells;
@@ -19,7 +21,9 @@ final class Simulation {
   final Map<String, Integer> fired = new HashMap<>();
   final Map<String, Set<String>> bypass = new HashMap<>();
   final Map<String, String> busy = new HashMap<>();
-  final Map<Integer, List<Batch>> arrivals = new HashMap<>();
+  final NavigableMap<Integer, List<Batch>> arrivals = new TreeMap<>();
+  final Map<Demand, Integer> demandOrder = new HashMap<>();
+  final Map<String, Map<String, Integer>> routePositions = new HashMap<>();
   final Map<Integer, List<Disruption>> events = new HashMap<>();
   final PriorityQueue<Integer> calendar = new PriorityQueue<>();
   final Set<Integer> scheduled = new HashSet<>();
@@ -30,6 +34,7 @@ final class Simulation {
   final List<Replay.Event> replayEvents = new ArrayList<>();
   long sequence, boarded, completed, wait, denied, missed, abandoned, dwell, berthWait;
   double peakRatio;
+  long processedEvents;
 
   record Batch(Demand source, int count) {}
 
@@ -124,11 +129,21 @@ final class Simulation {
   }
 
   Simulation(Program p, boolean recordReplay, int maxReplayFrames, long maxReplayCells) {
+    this(p, recordReplay, maxReplayFrames, maxReplayCells, true);
+  }
+
+  Simulation(Program p, boolean recordReplay, int maxReplayFrames, long maxReplayCells, boolean recordTrace) {
     this.maxReplayFrames = maxReplayFrames;
     this.maxReplayCells = maxReplayCells;
     this.p = p;
     this.recordReplay = recordReplay;
+    this.recordTrace = recordTrace;
     routes = Validator.index(p.routes(), Route::name, Route::at);
+    for (var r : p.routes()) {
+      var positions = new HashMap<String, Integer>();
+      for (int i = 0; i < r.stops().size(); i++) positions.put(r.stops().get(i), i);
+      routePositions.put(r.name(), positions);
+    }
     vehicles = Validator.index(p.vehicles(), Vehicle::name, Vehicle::at);
     for (var s : p.stations()) stops.put(s.name(), new StopState(s));
     for (var t : p.trips()) {
@@ -144,6 +159,7 @@ final class Simulation {
       schedule(e.time());
     }
     for (var d : p.demands()) {
+      demandOrder.put(d, demandOrder.size());
       int n = (d.until() - d.time()) / 60 + 1;
       for (int i = 0; i < n; i++) {
         int count = (int) ((long) (i + 1) * d.size() / n - (long) i * d.size() / n);
@@ -158,6 +174,7 @@ final class Simulation {
     schedule(p.end());
     timeline.add(
         "time,phase,station,waiting,transferring,boarding,exiting,occupancy,outside,active_berths");
+    controller = p.control() == null ? null : new AdaptiveController(this, p.control());
   }
 
   void schedule(long time) {
@@ -172,7 +189,7 @@ final class Simulation {
   }
 
   void say(String text) {
-    log.add(clock(now) + " " + text);
+    if (recordTrace) log.add(clock(now) + " " + text);
     if (recordReplay) replayEvents.add(new Replay.Event(now, text));
   }
 
@@ -185,12 +202,17 @@ final class Simulation {
   }
 
   boolean canServe(Service s, Group g) {
-    return Validator.serves(routes.get(s.route), g.origin(), g.destination())
+    return serves(s.route, g.origin(), g.destination())
         && !closed.contains(g.origin())
         && !closed.contains(g.destination())
         && !skipped(s, g.origin())
         && !skipped(s, g.destination())
         && (!g.source.accessible() || vehicles.get(s.vehicle).accessible());
+  }
+
+  boolean serves(String route, String from, String to) {
+    var positions = routePositions.get(route);
+    return positions.getOrDefault(to, -1) > positions.getOrDefault(from, Integer.MAX_VALUE);
   }
 
   long priority(Group g, Station s) {
@@ -204,7 +226,7 @@ final class Simulation {
             Comparator.<Group>comparingLong(g -> priority(g, s.spec))
                 .reversed()
                 .thenComparingInt(g -> g.ready)
-                .thenComparingInt(g -> p.demands().indexOf(g.source))
+                .thenComparingInt(g -> demandOrder.get(g.source))
                 .thenComparingLong(g -> g.sequence));
     for (var g : s.queue) if (g.admitted == admitted && g.ready <= now) q.add(g);
     return q;
@@ -678,7 +700,7 @@ final class Simulation {
     for (var st : stops.values()) {
       st.peakOccupancy = Math.max(st.peakOccupancy, st.occupancy());
       st.peakOutside = Math.max(st.peakOutside, st.outside());
-      timeline.add(
+      if (recordTrace) timeline.add(
           clock(now)
               + ","
               + phase
@@ -702,6 +724,12 @@ final class Simulation {
   }
 
   boolean invariants() {
+    var loads = new IdentityHashMap<Service, Long>();
+    long remaining = 0;
+    for (var group : groups) {
+      remaining += group.count;
+      if (group.aboard != null) loads.merge(group.aboard, (long) group.count, Long::sum);
+    }
     for (var st : stops.values()) {
       if (st.active < 0 || st.active > st.spec.berths() || st.loading < 0 || st.exiting < 0)
         return false;
@@ -712,15 +740,9 @@ final class Simulation {
     for (var s : services)
       if (s.load < 0
           || s.load > vehicles.get(s.vehicle).capacity()
-          || s.load != groups.stream().filter(g -> g.aboard == s).mapToInt(g -> g.count).sum())
+          || s.load != loads.getOrDefault(s, 0L))
         return false;
-    long arrived =
-        arrivals.entrySet().stream()
-            .filter(e -> e.getKey() <= now)
-            .flatMap(e -> e.getValue().stream())
-            .mapToLong(Batch::count)
-            .sum();
-    return completed + groups.stream().mapToLong(g -> g.count).sum() == arrived;
+    return completed + remaining == arrived;
   }
 
   Result run() {
@@ -733,10 +755,12 @@ final class Simulation {
             .toList();
     while (!calendar.isEmpty()) {
       now = calendar.remove();
+      processedEvents++;
       var departures = new ArrayList<Departure>();
       var notes = new ArrayList<String>();
       disruptions();
       exits();
+      if (controller != null) controller.protectDepartures();
       for (var s : services) if (s.atStop && !s.done && s.departure <= now) release(s, departures);
       for (var batch : arrivals.getOrDefault(now, List.of())) {
         var g = new Group(batch.source(), batch.count(), 0, now, sequence++);
@@ -749,6 +773,7 @@ final class Simulation {
       admit();
       snapshot("before_service");
       policies(policies, notes);
+      if (controller != null) controller.evaluate();
       boolean released;
       do {
         var visits = enterStops();
@@ -819,6 +844,10 @@ final class Simulation {
         List.copyOf(rows),
         List.copyOf(timeline),
         List.copyOf(replayFrames),
-        List.copyOf(replayEvents));
+        List.copyOf(replayEvents),
+        controller == null ? List.of() : List.copyOf(controller.decisions),
+        processedEvents,
+        controller == null ? 0 : controller.dispatches,
+        controller == null ? 0 : controller.holdSeconds);
   }
 }

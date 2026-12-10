@@ -81,7 +81,7 @@ final class RandomDemand {
             p.scenario(),
             p.start(),
             p.end(),
-            p.objects());
+            p.objects(), p.control());
     Validator.validate(changed);
     return new Draw(changed, List.copyOf(plan));
   }
