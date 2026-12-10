@@ -1,6 +1,6 @@
 # MetroFlow class presentation
 
-A simple 8–10 minute presentation: 12 slides, with a blue theme and concise explanations.
+A simple 9–11 minute presentation: 13 slides, with a blue theme and concise explanations.
 The card layout follows the supplied CyNet sample; uploaded source documents are not included.
 
 - [Editable PowerPoint with speaker notes](MetroFlow_Class_Presentation.pptx)
@@ -29,3 +29,6 @@ University. The report shows 20 completed journeys, zero unserved, and five minu
 average queue wait. The replay starts paused at 07:00.
 
 For slide 10, the separate busy-station comparison is [decision-demo.html](../../decision-demo.html).
+
+The Common keywords slide is slide 5, before the code example on slide 6.
+The conclusion is last, and numbering follows the corrected presentation order.
